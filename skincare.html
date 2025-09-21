@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Skincare Assistant</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #0d1117;
+            color: #c9d1d9;
+            background-image: url('https://images.unsplash.com/photo-1556228453-dd7d0c35626a?q=80&w=2940&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+        }
+        .bg-overlay {
+            background-color: rgba(13, 17, 23, 0.85);
+            min-height: 100vh;
+            padding: 1rem;
+        }
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid #fff;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .faq-item summary {
+            cursor: pointer;
+            list-style: none;
+            display: flex;
+            align-items: center;
+        }
+        .faq-item summary::before {
+            content: "+";
+            font-size: 1.5rem;
+            margin-right: 0.5rem;
+            transition: transform 0.2s;
+        }
+        .faq-item[open] summary::before {
+            transform: rotate(45deg);
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-overlay flex flex-col items-center justify-center">
+        
+        <!-- Main Container -->
+        <div class="bg-gray-800 text-gray-200 p-8 md:p-12 rounded-3xl shadow-2xl max-w-2xl w-full">
+            
+            <!-- Header -->
+            <header class="text-center mb-8">
+                <h1 class="text-4xl font-bold text-white mb-2">AI Skincare Assistant</h1>
+                <p class="text-gray-400">Select your skin type and concerns to get a custom routine.</p>
+            </header>
+
+            <!-- User ID Display -->
+            <div class="mb-6 p-3 bg-gray-700 rounded-lg text-sm text-center border border-gray-600 hidden" id="user-id-display">
+                <span class="font-semibold text-blue-400">Your User ID:</span> <span id="user-id"></span>
+            </div>
+
+            <!-- Form for input -->
+            <div class="space-y-6">
+                <div class="flex flex-col md:flex-row items-center justify-center space-y-4 md:space-y-0 md:space-x-4">
+                    <label for="skin-type" class="text-lg font-medium text-gray-300">Choose Your Skin Type:</label>
+                    <select id="skin-type" class="flex-grow p-3 rounded-lg bg-gray-700 border border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 text-white">
+                        <option value="oily">Oily</option>
+                        <option value="dry">Dry</option>
+                        <option value="combination">Combination</option>
+                        <option value="sensitive">Sensitive</option>
+                    </select>
+                </div>
+                <div class="flex flex-col md:flex-row items-center justify-center space-y-4 md:space-y-0 md:space-x-4">
+                    <label for="concerns" class="text-lg font-medium text-gray-300">Top Concerns (e.g., acne, aging):</label>
+                    <input type="text" id="concerns" class="flex-grow p-3 rounded-lg bg-gray-700 border border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 text-white" placeholder="Enter comma-separated concerns">
+                </div>
+                <div class="text-center flex flex-col md:flex-row justify-center space-y-4 md:space-y-0 md:space-x-4">
+                    <button id="get-routine-btn" class="w-full md:w-auto px-6 py-3 bg-blue-600 text-white font-bold rounded-full shadow-lg hover:bg-blue-700 transition duration-300 transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-blue-500 flex items-center justify-center">
+                        <span id="btn-text">Get My Routine</span>
+                        <span id="btn-spinner" class="spinner ml-2 hidden"></span>
+                    </button>
+                    <button id="reset-btn" class="w-full md:w-auto px-6 py-3 bg-gray-600 text-white font-bold rounded-full shadow-lg hover:bg-gray-700 transition duration-300 transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-gray-500 hidden">
+                        Reset
+                    </button>
+                </div>
+            </div>
+
+            <!-- Routine Display Area -->
+            <div id="routine-output" class="mt-8 p-6 bg-gray-700 rounded-2xl shadow-inner border border-gray-600 hidden">
+                <!-- Content will be dynamically added here by JavaScript -->
+            </div>
+
+        </div>
+
+        <!-- Product Search Section -->
+        <div class="bg-gray-800 text-gray-200 p-8 md:p-12 rounded-3xl shadow-2xl max-w-2xl w-full mt-8">
+            <h2 class="text-2xl font-bold text-white mb-4 text-center">Find Products</h2>
+            <div class="flex flex-col md:flex-row items-center justify-center space-y-4 md:space-y-0 md:space-x-4 mb-4">
+                <label for="product-type" class="text-lg font-medium text-gray-300">Search for:</label>
+                <input type="text" id="product-type" class="flex-grow p-3 rounded-lg bg-gray-700 border border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 text-white" placeholder="e.g., cleanser, moisturizer, serum">
+            </div>
+            <div class="text-center">
+                <button id="search-products-btn" class="w-full md:w-auto px-6 py-3 bg-purple-600 text-white font-bold rounded-full shadow-lg hover:bg-purple-700 transition duration-300 transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-purple-500">
+                    Search Products
+                </button>
+            </div>
+            <div id="product-results-output" class="mt-8 p-6 bg-gray-700 rounded-2xl shadow-inner border border-gray-600 hidden">
+                <p id="product-msg" class="text-center text-gray-400"></p>
+            </div>
+        </div>
+
+        <!-- Ingredient Details Search Section -->
+        <div class="bg-gray-800 text-gray-200 p-8 md:p-12 rounded-3xl shadow-2xl max-w-2xl w-full mt-8">
+            <h2 class="text-2xl font-bold text-white mb-4 text-center">Get Ingredient Info</h2>
+            <div class="flex flex-col md:flex-row items-center justify-center space-y-4 md:space-y-0 md:space-x-4 mb-4">
+                <label for="ingredient-name" class="text-lg font-medium text-gray-300">Search for:</label>
+                <input type="text" id="ingredient-name" class="flex-grow p-3 rounded-lg bg-gray-700 border border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 text-white" placeholder="e.g., Niacinamide, Retinoid">
+            </div>
+            <div class="text-center">
+                <button id="search-ingredient-btn" class="w-full md:w-auto px-6 py-3 bg-teal-600 text-white font-bold rounded-full shadow-lg hover:bg-teal-700 transition duration-300 transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    Search Ingredient
+                </button>
+            </div>
+            <div id="ingredient-details-output" class="mt-8 p-6 bg-gray-700 rounded-2xl shadow-inner border border-gray-600 hidden">
+                <p id="ingredient-msg" class="text-center text-gray-400"></p>
+            </div>
+        </div>
+
+        <!-- Saved Routines Section -->
+        <div class="bg-gray-800 text-gray-200 p-8 md:p-12 rounded-3xl shadow-2xl max-w-2xl w-full mt-8">
+            <h2 class="text-2xl font-bold text-white mb-4 text-center">Your Saved Routines</h2>
+            <div id="saved-routines-output" class="space-y-6">
+                <p id="no-routines-msg" class="text-center text-gray-400">No routines saved yet.</p>
+            </div>
+        </div>
+
+        <!-- FAQ Section -->
+        <div class="bg-gray-800 text-gray-200 p-8 md:p-12 rounded-3xl shadow-2xl max-w-2xl w-full mt-8">
+            <h2 class="text-2xl font-bold text-white mb-4 text-center">FAQs</h2>
+            <div class="space-y-4">
+                <details class="faq-item p-4 rounded-lg bg-gray-700 border border-gray-600">
+                    <summary class="font-semibold text-white text-lg">
+                        What is my skin type?
+                    </summary>
+                    <p class="text-gray-400 mt-2 pl-6">
+                        The four main skin types are oily, dry, combination, and sensitive. You can usually determine yours by observing your skin's behavior throughout the day.
+                    </p>
+                </details>
+                <details class="faq-item p-4 rounded-lg bg-gray-700 border border-gray-600">
+                    <summary class="font-semibold text-white text-lg">
+                        What is a "skincare routine"?
+                    </summary>
+                    <p class="text-gray-400 mt-2 pl-6">
+                        A skincare routine is a series of steps to care for your skin, typically performed in the morning and evening. It usually includes cleansing, moisturizing, and sun protection.
+                    </p>
+                </details>
+                <details class="faq-item p-4 rounded-lg bg-gray-700 border border-gray-600">
+                    <summary class="font-semibold text-white text-lg">
+                        How important is sunscreen?
+                    </summary>
+                    <p class="text-gray-400 mt-2 pl-6">
+                        Sunscreen is the most important step in any routine. It protects your skin from harmful UV rays that cause premature aging, hyperpigmentation, and increase the risk of skin cancer.
+                    </p>
+                </details>
+            </div>
+        </div>
+
+        <!-- Custom Message Box Modal -->
+        <div id="message-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 hidden">
+            <div class="bg-gray-800 rounded-xl p-6 w-full max-w-sm text-center shadow-lg border border-gray-600">
+                <p id="message-text" class="text-lg font-medium mb-4 text-white"></p>
+                <button id="message-close-btn" class="px-6 py-2 bg-blue-600 text-white rounded-full hover:bg-blue-700 transition">OK</button>
+            </div>
+        </div>
+        
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, addDoc, deleteDoc, onSnapshot, collection, query } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Global variables for Firebase services
+        window.firebase = {
+            app: null,
+            auth: null,
+            db: null,
+            userId: null,
+            isAuthReady: false
+        };
+
+        // Initialize Firebase
+        const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+        if (Object.keys(firebaseConfig).length) {
+            window.firebase.app = initializeApp(firebaseConfig);
+            window.firebase.auth = getAuth(window.firebase.app);
+            window.firebase.db = getFirestore(window.firebase.app);
+            setLogLevel('debug');
+
+            onAuthStateChanged(window.firebase.auth, async (user) => {
+                if (user) {
+                    window.firebase.userId = user.uid;
+                    window.firebase.isAuthReady = true;
+                    console.log('User authenticated:', user.uid);
+                    document.dispatchEvent(new Event('firebase-auth-ready'));
+                } else {
+                    window.firebase.isAuthReady = true;
+                    console.log('No user signed in. Attempting anonymous sign-in.');
+                    if (typeof __initial_auth_token !== 'undefined') {
+                        try {
+                            await signInWithCustomToken(window.firebase.auth, __initial_auth_token);
+                            console.log('Signed in with custom token.');
+                        } catch (error) {
+                            console.error('Custom token sign-in failed:', error);
+                            await signInAnonymously(window.firebase.auth);
+                        }
+                    } else {
+                        await signInAnonymously(window.firebase.auth);
+                        console.log('Signed in anonymously.');
+                    }
+                }
+            });
+        } else {
+            console.error("Firebase config is missing.");
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Function to wait for Firebase auth to be ready
+            function onFirebaseReady(callback) {
+                if (window.firebase.isAuthReady) {
+                    callback();
+                } else {
+                    document.addEventListener('firebase-auth-ready', callback);
+                }
+            }
+
+            const getRoutineBtn = document.getElementById('get-routine-btn');
+            const resetBtn = document.getElementById('reset-btn');
+            const skinTypeSelect = document.getElementById('skin-type');
+            const concernsInput = document.getElementById('concerns');
+            const routineOutput = document.getElementById('routine-output');
+            const btnText = document.getElementById('btn-text');
+            const btnSpinner = document.getElementById('btn-spinner');
+            const savedRoutinesOutput = document.getElementById('saved-routines-output');
+            const noRoutinesMsg = document.getElementById('no-routines-msg');
+            const userIdDisplay = document.getElementById('user-id-display');
+            const userIdSpan = document.getElementById('user-id');
+            
+            const searchProductsBtn = document.getElementById('search-products-btn');
+            const productTypeInput = document.getElementById('product-type');
+            const productResultsOutput = document.getElementById('product-results-output');
+            const productMsg = document.getElementById('product-msg');
+
+            const searchIngredientBtn = document.getElementById('search-ingredient-btn');
+            const ingredientNameInput = document.getElementById('ingredient-name');
+            const ingredientDetailsOutput = document.getElementById('ingredient-details-output');
+
+            const messageModal = document.getElementById('message-modal');
+            const messageText = document.getElementById('message-text');
+            const messageCloseBtn = document.getElementById('message-close-btn');
+
+            // Show custom message box
+            function showMessage(message) {
+                messageText.textContent = message;
+                messageModal.classList.remove('hidden');
+            }
+
+            messageCloseBtn.addEventListener('click', () => {
+                messageModal.classList.add('hidden');
+            });
+
+            onFirebaseReady(() => {
+                const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+                const userId = window.firebase.userId;
+                const db = window.firebase.db;
+
+                if (userId) {
+                    userIdDisplay.classList.remove('hidden');
+                    userIdSpan.textContent = userId;
+                }
+
+                // Attach a real-time listener to the user's routines collection in Firestore
+                const routinesCollectionRef = collection(db, `artifacts/${appId}/users/${userId}/skincare-routines`);
+                const q = query(routinesCollectionRef);
+
+                onSnapshot(q, (querySnapshot) => {
+                    const savedRoutines = [];
+                    querySnapshot.forEach((doc) => {
+                        savedRoutines.push({ id: doc.id, ...doc.data() });
+                    });
+                    displaySavedRoutines(savedRoutines);
+                });
+
+                getRoutineBtn.addEventListener('click', () => {
+                    const skinType = skinTypeSelect.value;
+                    const concerns = concernsInput.value.toLowerCase();
+                    
+                    btnText.textContent = 'Generating...';
+                    btnSpinner.classList.remove('hidden');
+                    getRoutineBtn.disabled = true;
+
+                    setTimeout(() => {
+                        const routine = getSkincareRoutine(skinType, concerns);
+                        const ingredientDetails = getIngredientDetails();
+                        displayRoutine(routine, skinType, concerns, ingredientDetails);
+
+                        btnText.textContent = 'Get My Routine';
+                        btnSpinner.classList.add('hidden');
+                        getRoutineBtn.disabled = false;
+                        resetBtn.classList.remove('hidden');
+                    }, 1500);
+                });
+
+                searchProductsBtn.addEventListener('click', () => {
+                    const productType = productTypeInput.value.toLowerCase().trim();
+                    if (productType) {
+                        const products = getRecommendedProducts(productType);
+                        displayProducts(products);
+                    } else {
+                        showMessage("Please enter a product type to search.");
+                    }
+                });
+
+                searchIngredientBtn.addEventListener('click', () => {
+                    const ingredientName = ingredientNameInput.value.trim();
+                    if (ingredientName) {
+                        const details = getIngredientDetails()[ingredientName];
+                        displayIngredientDetails(ingredientName, details);
+                    } else {
+                        showMessage("Please enter an ingredient name to search.");
+                    }
+                });
+
+                resetBtn.addEventListener('click', () => {
+                    routineOutput.classList.add('hidden');
+                    resetBtn.classList.add('hidden');
+                    concernsInput.value = '';
+                    skinTypeSelect.value = 'oily';
+                });
+
+                /**
+                 * Saves the routine to Firestore.
+                 * @param {object} routineData - The routine to save.
+                 */
+                async function saveRoutine(routineData) {
+                    try {
+                        const docRef = await addDoc(routinesCollectionRef, routineData);
+                        console.log("Routine saved with ID: ", docRef.id);
+                        showMessage("Routine saved successfully to the cloud!");
+                    } catch (e) {
+                        console.error("Error adding document: ", e);
+                        showMessage("Error saving routine. Please try again.");
+                    }
+                }
+
+                /**
+                 * Deletes a routine from Firestore.
+                 * @param {string} routineId - The Firestore document ID of the routine to delete.
+                 */
+                async function deleteRoutine(routineId) {
+                    try {
+                        await deleteDoc(doc(db, `artifacts/${appId}/users/${userId}/skincare-routines`, routineId));
+                        showMessage("Routine deleted successfully!");
+                    } catch (e) {
+                        console.error("Error deleting document: ", e);
+                        showMessage("Error deleting routine. Please try again.");
+                    }
+                }
+
+                /**
+                 * Renders and displays saved routines from Firestore.
+                 * @param {Array} routines - An array of routine objects.
+                 */
+                function displaySavedRoutines(routines) {
+                    savedRoutinesOutput.innerHTML = '';
+                    if (routines.length === 0) {
+                        noRoutinesMsg.classList.remove('hidden');
+                    } else {
+                        noRoutinesMsg.classList.add('hidden');
+                        routines.forEach((routine) => {
+                            const routineDiv = document.createElement('div');
+                            routineDiv.className = 'bg-gray-700 p-6 rounded-2xl shadow-md';
+                            routineDiv.innerHTML = `
+                                <h3 class="text-lg font-semibold text-white">Routine - ${routine.date}</h3>
+                                <p class="text-sm text-gray-400 mb-2">Skin Type: ${routine.skinType} | Concerns: ${routine.concerns || 'None'}</p>
+                                <details class="text-gray-300">
+                                    <summary class="font-medium text-blue-300 cursor-pointer">View Details</summary>
+                                    <div class="mt-2 space-y-4">
+                                        <div>
+                                            <h4 class="font-semibold text-white">Morning Routine:</h4>
+                                            <ul class="list-disc list-inside mt-1">
+                                                ${routine.morning.map(step => `<li>${step}</li>`).join('')}
+                                            </ul>
+                                        </div>
+                                        <div>
+                                            <h4 class="font-semibold text-white">Evening Routine:</h4>
+                                            <ul class="list-disc list-inside mt-1">
+                                                ${routine.evening.map(step => `<li>${step}</li>`).join('')}
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </details>
+                                <button class="delete-btn mt-4 px-4 py-2 bg-red-600 text-white rounded-full text-sm hover:bg-red-700 transition duration-300" data-id="${routine.id}">Delete</button>
+                            `;
+                            savedRoutinesOutput.appendChild(routineDiv);
+                        });
+
+                        document.querySelectorAll('.delete-btn').forEach(button => {
+                            button.addEventListener('click', (event) => {
+                                const routineId = event.target.getAttribute('data-id');
+                                deleteRoutine(routineId);
+                            });
+                        });
+                    }
+                }
+
+                // Simulates product recommendations
+                function getRecommendedProducts(productType) {
+                    const products = {
+                        cleanser: [
+                            "CeraVe Hydrating Facial Cleanser",
+                            "La Roche-Posay Toleriane Purifying Foaming Cleanser",
+                            "The Ordinary Squalane Cleanser"
+                        ],
+                        moisturizer: [
+                            "Cetaphil Moisturizing Cream",
+                            "Neutrogena Hydro Boost Water Gel",
+                            "Vanicream Moisturizing Cream"
+                        ],
+                        serum: [
+                            "The Ordinary Niacinamide 10% + Zinc 1%",
+                            "SkinCeuticals C E Ferulic Serum",
+                            "Paula's Choice 2% BHA Liquid Exfoliant"
+                        ],
+                        sunscreen: [
+                            "Supergoop! Unseen Sunscreen SPF 40",
+                            "EltaMD UV Clear Broad-Spectrum SPF 46",
+                            "La Roche-Posay Anthelios Melt-in Milk Sunscreen SPF 60"
+                        ]
+                    };
+                    return products[productType] || [`No product recommendations found for "${productType}".`];
+                }
+
+                function displayProducts(products) {
+                    productResultsOutput.classList.remove('hidden');
+                    productResultsOutput.innerHTML = `
+                        <h3 class="text-lg font-semibold text-blue-300 mb-2">Recommended Products:</h3>
+                        <ul class="list-disc list-inside space-y-2">
+                            ${products.map(product => `<li class="text-gray-300">${product}</li>`).join('')}
+                        </ul>
+                    `;
+                }
+
+                function displayIngredientDetails(name, details) {
+                    ingredientDetailsOutput.classList.remove('hidden');
+                    if (details) {
+                        ingredientDetailsOutput.innerHTML = `
+                            <h3 class="text-lg font-semibold text-blue-300 mb-2">${name}</h3>
+                            <p class="text-gray-400">${details}</p>
+                        `;
+                    } else {
+                        ingredientDetailsOutput.innerHTML = `
+                            <p class="text-gray-400">Sorry, no information found for "${name}".</p>
+                        `;
+                    }
+                }
+            });
+
+            // The remaining functions are independent of Firebase and can be defined outside onFirebaseReady
+            /**
+             * Returns a basic skincare routine based on skin type and concerns.
+             * @param {string} skinType - The user's skin type (e.g., "dry", "oily").
+             * @param {string} concerns - A string of comma-separated concerns.
+             * @returns {object} An object containing the morning and evening routines.
+             */
+            function getSkincareRoutine(skinType, concerns) {
+                const isAcneConcern = concerns.includes("acne");
+                const isAgingConcern = concerns.includes("aging") || concerns.includes("anti-aging");
+                const isPigmentationConcern = concerns.includes("hyperpigmentation") || concerns.includes("spots");
+
+                const routines = {
+                    oily: {
+                        morning: [
+                            "1. Cleanse with a foaming cleanser to control oil.",
+                            "2. Apply a lightweight, gel-based moisturizer.",
+                            "3. Use an oil-free, broad-spectrum sunscreen (SPF 30+)."
+                        ],
+                        evening: [
+                            "1. Double cleanse with a micellar water, then a foaming cleanser.",
+                            "2. Use a toner with Salicylic Acid to exfoliate.",
+                            "3. Apply a Retinoid or Niacinamide serum to control oil.",
+                            "4. Finish with a light, non-comedogenic moisturizer."
+                        ]
+                    },
+                    dry: {
+                        morning: [
+                            "1. Gently cleanse with a hydrating, cream cleanser.",
+                            "2. Apply a hydrating toner or essence.",
+                            "3. Use a rich moisturizer with Hyaluronic Acid or Ceramides.",
+                            "4. Finish with a moisturizing sunscreen (SPF 30+)."
+                        ],
+                        evening: [
+                            "1. Cleanse with a gentle, non-foaming cleanser.",
+                            "2. Apply a hydrating serum (Hyaluronic Acid is great).",
+                            "3. Use a thick night cream or a facial oil to lock in moisture.",
+                            "4. Use a sleeping mask once or twice a week for extra hydration."
+                        ]
+                    },
+                    combination: {
+                        morning: [
+                            "1. Use a gentle cleanser that balances both oily and dry areas.",
+                            "2. Apply a lightweight moisturizer to the T-zone and a slightly richer one to dry cheeks.",
+                            "3. Use a broad-spectrum sunscreen (SPF 30+)."
+                        ],
+                        evening: [
+                            "1. Cleanse with a balancing cleanser.",
+                            "2. Use a spot treatment with Salicylic Acid on oily areas if needed.",
+                            "3. Apply a hydrating serum or moisturizer to dry areas.",
+                            "4. Use a toner or serum with Niacinamide to help balance skin."
+                        ]
+                    },
+                    sensitive: {
+                        morning: [
+                            "1. Rinse face with lukewarm water or use a very gentle cleanser.",
+                            "2. Apply a calming serum with ingredients like Centella Asiatica or green tea.",
+                            "3. Use a fragrance-free mineral sunscreen (SPF 30+)."
+                        ],
+                        evening: [
+                            "1. Cleanse with a soothing, fragrance-free cleanser.",
+                            "2. Use a simple, non-irritating moisturizer.",
+                            "3. Avoid harsh exfoliants and products with alcohol or strong fragrances."
+                        ]
+                    }
+                };
+
+                // Add or modify routine based on specific concerns
+                if (isAcneConcern) {
+                    routines[skinType].morning.push("Add a Benzoyl Peroxide spot treatment to target active breakouts.");
+                    routines[skinType].evening.push("Consider using a product with Salicylic Acid or Azelaic Acid.");
+                }
+                if (isAgingConcern) {
+                    routines[skinType].evening.push("Incorporate a Retinoid or Peptide serum to help with fine lines and wrinkles.");
+                }
+                if (isPigmentationConcern) {
+                    routines[skinType].evening.push("Add a Vitamin C serum in the morning or a Niacinamide serum in the evening to help fade dark spots.");
+                }
+
+                return routines[skinType] || { morning: ["Routine not found."], evening: [""] };
+            }
+
+            /**
+             * Returns a lookup object for ingredient details.
+             * @returns {object} An object with ingredient names as keys and descriptions as values.
+             */
+            function getIngredientDetails() {
+                return {
+                    "Salicylic Acid": "A Beta Hydroxy Acid (BHA) that exfoliates inside the pores to reduce oil and acne.",
+                    "Hyaluronic Acid": "A powerful humectant that attracts and holds onto moisture, keeping skin hydrated and plump.",
+                    "Niacinamide": "Also known as Vitamin B3, it helps with redness, inflammation, and regulating oil production.",
+                    "Retinoid": "A form of Vitamin A that promotes cell turnover, reducing wrinkles and improving skin texture.",
+                    "Centella Asiatica": "A soothing plant extract that calms irritated and inflamed skin, often used for sensitivity.",
+                    "Benzoyl Peroxide": "An ingredient that kills acne-causing bacteria and helps to exfoliate the skin.",
+                    "Azelaic Acid": "A gentle acid that helps to reduce inflammation, redness, and can treat rosacea and acne.",
+                    "Vitamin C": "A powerful antioxidant that brightens the skin, protects against sun damage, and helps with collagen production.",
+                    "Ceramides": "Lipid molecules that help restore the skin's barrier, locking in moisture and protecting against irritants."
+                };
+            }
+
+            /**
+             * Renders the skincare routine and ingredient details into the HTML.
+             * @param {object} routine - The routine object to display.
+             * @param {string} skinType - The skin type for display purposes.
+             * @param {string} concerns - The concerns for display purposes.
+             * @param {object} ingredientDetails - The ingredient lookup object.
+             */
+            function displayRoutine(routine, skinType, concerns, ingredientDetails) {
+                routineOutput.classList.remove('hidden');
+                const formattedSkinType = skinType.charAt(0).toUpperCase() + skinType.slice(1);
+                
+                let morningHtml = routine.morning.map(step => `<li class="mb-2"><i class="fas fa-check-circle text-blue-500 mr-2"></i>${step}</li>`).join('');
+                let eveningHtml = routine.evening.map(step => `<li class="mb-2"><i class="fas fa-check-circle text-blue-500 mr-2"></i>${step}</li>`).join('');
+
+                const allIngredients = new Set([...routine.morning, ...routine.evening]
+                    .join(' ')
+                    .match(/[A-Z][a-zA-Z\s]* Acid|Retinoid|Niacinamide|Ceramides|Vitamin C|Benzoyl Peroxide/g) || []
+                );
+                
+                let ingredientsHtml = [...allIngredients].map(ingredient => `
+                    <div>
+                        <h4 class="font-bold text-lg text-blue-300">${ingredient}</h4>
+                        <p class="text-gray-400">${ingredientDetails[ingredient] || "No description available."}</p>
+                    </div>
+                `).join('');
+
+                routineOutput.innerHTML = `
+                    <h2 class="text-2xl font-semibold text-white mb-4 text-center">Your Custom Routine for <span class="text-blue-400">${formattedSkinType}</span> Skin</h2>
+                    <p class="text-center text-gray-400 mb-4">Concerns: ${concerns || 'None'}</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <h3 class="text-xl font-medium text-blue-300 mb-2">Morning Routine</h3>
+                            <ul class="list-none p-0">${morningHtml}</ul>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-medium text-blue-300 mb-2">Evening Routine</h3>
+                            <ul class="list-none p-0">${eveningHtml}</ul>
+                        </div>
+                    </div>
+                    ${ingredientsHtml ? `<div class="mt-6 border-t border-gray-600 pt-6">
+                        <h3 class="text-xl font-medium text-blue-300 mb-4 text-center">Key Ingredients Explained </h3>
+                        <div class="space-y-4">
+                            ${ingredientsHtml}
+                        </div>
+                    </div>` : ''}
+                    <div class="mt-6 text-center">
+                        <button id="save-routine-btn" class="w-full md:w-auto px-6 py-3 bg-green-600 text-white font-bold rounded-full shadow-lg hover:bg-green-700 transition duration-300 transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-green-500">
+                            Save Routine
+                        </button>
+                    </div>
+                `;
+
+                // Add event listener for the new save button
+                document.getElementById('save-routine-btn').addEventListener('click', () => {
+                    const routineData = {
+                        skinType: skinType,
+                        concerns: concerns,
+                        morning: routine.morning,
+                        evening: routine.evening,
+                        date: new Date().toLocaleDateString()
+                    };
+                    onFirebaseReady(() => saveRoutine(routineData));
+                });
+            }
+        });
+    </script>
+</body>
+</html>
